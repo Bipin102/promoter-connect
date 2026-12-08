@@ -132,4 +132,4 @@ There's no backend, so a few things a server would normally own are done by clie
 
 ---
 
-Built by a promoter, for promoters. Khushboo Yadav & Hiloni Shinde
+Built by a promoter, for promoters. Khushboo Yadav 
