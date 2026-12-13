@@ -39,7 +39,6 @@ export async function savePromoterPhone(uid, phone) {
 /** What a promoter still needs before applying or booking. Empty when ready. */
 export function missingForPromoter(p) {
   const missing = [];
-  if (!p.photoURL) missing.push("a photo");
   if (!p.hasPhone) missing.push("your phone number");
   if (!p.city) missing.push("your city");
   return missing;
@@ -48,7 +47,6 @@ export function missingForPromoter(p) {
 /** What a company still needs before posting events. Empty when ready. */
 export function missingForCompany(c) {
   const missing = [];
-  if (!c.logoURL) missing.push("a logo");
   if (!c.phone) missing.push("a phone number");
   if (!c.location) missing.push("your city");
   return missing;

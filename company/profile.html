@@ -32,7 +32,7 @@
     <form class="card" id="profile-form" novalidate>
       <p class="action-banner mb-24 hidden" id="profile-needed" role="status" style="display:block"></p>
       <div class="field">
-        <label for="logo-input">Logo <span class="required" aria-hidden="true">*</span></label>
+        <label for="logo-input">Logo <span class="optional">(optional)</span></label>
         <div class="flex gap-16" style="align-items:center">
           <div id="logo-preview"></div>
           <input type="file" id="logo-input" accept="image/*" />
@@ -120,7 +120,6 @@
     e.preventDefault();
     const phone = normalizePhone($("phone").value);
     if (!$("companyName").value.trim() || !readCity()) return toast("Company name and city are required.", "error");
-    if (!$("logo-input").files[0] && !company.logoURL) return toast("Add your company logo. Promoters trust posts with a logo.", "error");
     if (!phone) {
       $("phone").focus();
       return toast("Enter a 10-digit mobile number, like 98200 12345.", "error");
@@ -129,7 +128,12 @@
     btn.disabled = true; btn.textContent = "Saving…";
     try {
       const file = $("logo-input").files[0];
-      const logoURL = file ? await uploadImage(`companies/${user.uid}/logo-${Date.now()}.jpg`, file) : company.logoURL || "";
+      // A failed logo upload shouldn't stop the rest of the profile from saving.
+      let logoURL = company.logoURL || "";
+      if (file) {
+        try { logoURL = await uploadImage(`companies/${user.uid}/logo-${Date.now()}.jpg`, file); }
+        catch (err) { toast(`${err.message} Your other details will still be saved.`, "error", 7000); }
+      }
       const data = {
         companyName: $("companyName").value.trim(),
         industry: readIndustry(),

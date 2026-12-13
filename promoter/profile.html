@@ -32,7 +32,7 @@
     <form class="card" id="profile-form" novalidate>
       <p class="action-banner mb-24 hidden" id="profile-needed" role="status" style="display:block"></p>
       <div class="field">
-        <label for="photo-input">Photo <span class="required" aria-hidden="true">*</span></label>
+        <label for="photo-input">Photo <span class="optional">(optional)</span></label>
         <div class="flex gap-16" style="align-items:center">
           <div id="photo-preview"></div>
           <input type="file" id="photo-input" accept="image/*" />
@@ -270,7 +270,6 @@
     e.preventDefault();
     const phone = normalizePhone($("phone").value);
     if (!$("fullName").value.trim() || !readCity()) return toast("Name and city are required.", "error");
-    if (!$("photo-input").files[0] && !promoter.photoURL) return toast("Add a photo of yourself. Companies want to see who's coming.", "error");
     if (!phone) {
       $("phone").focus();
       return toast("Enter a 10-digit mobile number, like 98200 12345.", "error");
@@ -279,7 +278,12 @@
     btn.disabled = true; btn.textContent = "Saving…";
     try {
       const file = $("photo-input").files[0];
-      const photoURL = file ? await uploadImage(`promoters/${user.uid}/profile-${Date.now()}.jpg`, file) : promoter.photoURL || "";
+      // A failed photo upload shouldn't stop the rest of the profile from saving.
+      let photoURL = promoter.photoURL || "";
+      if (file) {
+        try { photoURL = await uploadImage(`promoters/${user.uid}/profile-${Date.now()}.jpg`, file); }
+        catch (err) { toast(`${err.message} Your other details will still be saved.`, "error", 7000); }
+      }
       const data = {
         fullName: $("fullName").value.trim(),
         city: readCity(),
