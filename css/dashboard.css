@@ -24,7 +24,7 @@
 
 .event-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .event-header p { color: var(--text-dim); font-size: 14px; margin-top: 2px; }
-.event-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.event-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 
 .checkin-photo { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); margin-top: 12px; }
 .checkin-photo img { width: 100%; max-height: 280px; object-fit: cover; }

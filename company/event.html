@@ -31,7 +31,7 @@
   import { watchCompanyBookingsForEvent, watchApplicationsForEvent, respondToApplication, acceptApplicationsInOrder, completeEvent } from "/js/booking.js";
   import { listCheckInsForEvent } from "/js/checkin.js";
   import { hasRated, submitRating, categoriesFor } from "/js/ratings.js";
-  import { eventDetailsHTML } from "/js/render.js";
+  import { eventDetailsHTML, hasEnded } from "/js/render.js";
   import { toast, confirmDialog, escapeHTML, safeUrl, statusPill, avatarHTML, fmtCountdown, fmtTimestamp, openModal } from "/js/ui.js";
   import { icon } from "/js/icons.js";
   import { mountRatingForm } from "/js/rating-form.js";
@@ -92,12 +92,14 @@
     const isUrgent = e.hiringType === "urgent";
     const active = bookings.filter((b) => b.status !== "cancelled");
     const isClosed = ["completed", "cancelled"].includes(e.status);
+    // The gig's end time has passed but it was never closed.
+    const ended = !isClosed && hasEnded(e);
     const pending = applications.filter((a) => a.status === "pending");
     const spotsLeft = Math.max(0, e.positionsRequired - (e.positionsFilled || 0));
     const toAccept = Math.min(pending.length, spotsLeft);
 
     content.innerHTML = `
-      ${!isUrgent && !isClosed && pending.length ? `
+      ${!isUrgent && !isClosed && !ended && pending.length ? `
       <div class="action-banner mb-24" role="status">
         <div>
           <strong>${pending.length} ${pending.length === 1 ? "person has" : "people have"} applied</strong>
@@ -116,19 +118,23 @@
             <h1>${escapeHTML(e.eventName)}</h1>
             <p>${escapeHTML([e.brand, isUrgent ? "Urgent" : "Regular"].filter(Boolean).join(" · "))}</p>
           </div>
-          ${statusPill(e.status)}
+          ${statusPill(ended ? "ended" : e.status)}
         </div>
         ${eventDetailsHTML(e)}
-        ${isClosed ? "" : `
+        ${isClosed ? "" : ended ? `
         <div class="event-actions">
-          ${active.length ? `<button class="btn btn-primary" id="complete-btn">Mark event as done</button>` : ""}
+          <button class="btn btn-primary" id="complete-btn">${icon("check", 15)}Mark as completed</button>
+          <span class="text-dim text-sm">This gig has ended. Marking it completed moves it to your Completed list${active.length ? " and lets you rate your promoters" : ""}.</span>
+        </div>` : `
+        <div class="event-actions">
+          ${active.length ? `<button class="btn btn-primary" id="complete-btn">Mark as completed</button>` : ""}
           ${canEditEvent(e) ? `<a class="btn btn-secondary" href="/company/post-event?edit=${encodeURIComponent(e.id)}">${icon("edit", 15)}Edit</a>` : ""}
           ${e.status === "open" ? `<button class="btn btn-secondary" id="share-btn">${icon("share", 15)}Share</button>` : ""}
           <button class="btn btn-danger" id="cancel-btn">Cancel event</button>
         </div>`}
       </div>
 
-      ${isUrgent && !isClosed ? trackerHTML(e) : ""}
+      ${isUrgent && !isClosed && !ended ? trackerHTML(e) : ""}
 
       ${!isUrgent && applications.length ? `
       <section class="section">
@@ -280,11 +286,14 @@
     });
 
     document.getElementById("complete-btn")?.addEventListener("click", async (ev) => {
-      const ok = await confirmDialog("Mark this event as done? Bookings are closed out and you can rate each promoter.", { confirmLabel: "Mark as done" });
+      const hasBooked = bookings.some((b) => !["cancelled", "completed"].includes(b.status));
+      const ok = await confirmDialog(hasBooked
+        ? "Mark this event as completed? Bookings are closed out and you can rate each promoter."
+        : "Mark this event as completed? It moves to your Completed list.", { confirmLabel: "Mark as completed" });
       if (!ok) return;
       await withButton(ev.target, "Saving…", async () => {
         await completeEvent(e.id);
-        toast("Event marked as done. You can now rate your promoters.", "success");
+        toast(hasBooked ? "Event completed. You can now rate your promoters." : "Event marked as completed.", "success");
       });
     });
 

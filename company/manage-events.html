@@ -36,6 +36,7 @@
     <button class="pc-tab" data-tab="closed" aria-selected="false">Ended or cancelled</button>
   </div>
 
+  <div id="ended-banner"></div>
   <div id="list" role="tabpanel"><div class="loading-state"><div class="spinner"></div></div></div>
 </main>
 
@@ -44,14 +45,41 @@
 <script type="module">
   import { requireAuth } from "/js/auth.js";
   import { mountLayout } from "/js/layout.js";
-  import { pendingApplicationCounts } from "/js/booking.js";
+  import { pendingApplicationCounts, completeEvent } from "/js/booking.js";
+  import { hasEnded } from "/js/render.js";
   import { listCompanyEvents, reconcileUrgentWindow } from "/js/events.js";
-  import { fmtDate, escapeHTML, statusPill, initTabs } from "/js/ui.js";
+  import { fmtDate, escapeHTML, statusPill, initTabs, confirmDialog, toast } from "/js/ui.js";
 
   mountLayout({ role: "company" });
   const { user } = await requireAuth("company");
   const [rawEvents, pendingApps] = await Promise.all([listCompanyEvents(user.uid), pendingApplicationCounts(user.uid)]);
   const events = await Promise.all(rawEvents.map(reconcileUrgentWindow));
+
+  // Past its end time but never closed by the company.
+  const isEnded = (e) => ["open", "fulfilled", "window_ended"].includes(e.status) && hasEnded(e);
+  const endedEvents = events.filter(isEnded);
+  if (endedEvents.length) {
+    const n = endedEvents.length;
+    const banner = document.getElementById("ended-banner");
+    banner.innerHTML = `
+      <div class="action-banner mb-24" role="status">
+        <div>
+          <strong>${n} ${n === 1 ? "gig has" : "gigs have"} ended</strong>
+          <p>Mark ${n === 1 ? "it" : "them"} as completed to close ${n === 1 ? "it" : "them"} out and rate your promoters.</p>
+        </div>
+        <button class="btn btn-primary" id="complete-all-btn">Mark ${n === 1 ? "as" : "all as"} completed</button>
+      </div>`;
+    document.getElementById("complete-all-btn").addEventListener("click", async (ev) => {
+      const ok = await confirmDialog(`Mark ${n === 1 ? "this ended gig" : `all ${n} ended gigs`} as completed? Any booked promoters' bookings are closed out.`, { confirmLabel: "Mark as completed" });
+      if (!ok) return;
+      const btn = ev.target; btn.disabled = true; btn.textContent = "Saving…";
+      const results = await Promise.allSettled(endedEvents.map((e) => completeEvent(e.id)));
+      const failed = results.filter((r) => r.status === "rejected").length;
+      if (failed) toast(`${n - failed} completed, ${failed} couldn't be saved. Please try again.`, "error");
+      else toast(`${n} ${n === 1 ? "gig" : "gigs"} marked as completed.`, "success");
+      setTimeout(() => location.reload(), 1200);
+    });
+  }
 
   const eventRow = (e) => `
     <a href="/company/event?id=${encodeURIComponent(e.id)}" class="list-row">
@@ -60,7 +88,7 @@
         <div class="list-row-sub">${fmtDate(e.date)} · ${escapeHTML(e.location)}</div>
       </div>
       <div class="list-row-side">
-        ${statusPill(e.status)}
+        ${statusPill(isEnded(e) ? "ended" : e.status)}
         <span>${e.positionsFilled || 0} of ${e.positionsRequired} filled</span>
       </div>
     </a>`;
