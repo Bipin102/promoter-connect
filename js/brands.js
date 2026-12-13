@@ -8,6 +8,7 @@ export const BRANDS = [
   { name: "Birla Opus", logo: "/assets/brands/birla-opus.png", color: "#6a4fa3" },
   { name: "Maaza", logo: "/assets/brands/maaza.png", color: "#3a9d23" },
   { name: "Palmonas", logo: "/assets/brands/palmonas.png", color: "#b8912f" },
+  { name: "Vigyapan Media", logo: "/assets/brands/vigyapan-media.jpg", color: "#e10600" },
   { name: "Xpress Advert", logo: "/assets/brands/xpress-advert.jpg", color: "#1e6fe8", partner: true },
   { name: "XTO Media", logo: "/assets/brands/xto-media.jpg", color: "#f28c28", partner: true },
 ];
