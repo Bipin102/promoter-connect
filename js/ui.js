@@ -135,6 +135,37 @@ export function fmtPaymentType(type) {
   return PAYMENT_TYPES[type] || "";
 }
 
+/**
+ * Reads what a company typed in the pay box. A plain amount ("800",
+ * "₹1,200") is stored as a number; anything else ("N/A", "500-800",
+ * "600 + travel") is kept as written in payNote, with the first number in it
+ * (or 0) as the amount for sorting and filtering.
+ */
+export function parsePay(text) {
+  const raw = String(text ?? "").trim().slice(0, 40);
+  const plain = raw.replace(/^(₹|rs\.?|inr)\s*/i, "").replace(/[,\s]/g, "");
+  if (/^\d+(\.\d+)?$/.test(plain)) return { paymentAmount: Number(plain), payNote: "" };
+  const first = raw.replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return { paymentAmount: first ? Number(first[0]) : 0, payNote: raw };
+}
+
+/** The pay amount as text (not HTML): "₹800", or the company's own wording like "N/A". */
+export function payText(item) {
+  return item?.payNote ? item.payNote : fmtMoney(item?.paymentAmount);
+}
+/** HTML-safe version of payText. */
+export function fmtPay(item) {
+  return escapeHTML(payText(item));
+}
+/** "per day" etc., left off when the pay is something like "N/A". */
+export function fmtPayType(item) {
+  return item?.payNote && !/\d/.test(item.payNote) ? "" : fmtPaymentType(item?.paymentType);
+}
+/** Full pay line as plain text: "₹800 per day", "N/A". */
+export function payLine(item) {
+  return `${payText(item)} ${fmtPayType(item)}`.trim();
+}
+
 export function fmtDate(dateStr) {
   if (!dateStr) return "";
   const d = new Date(dateStr + "T00:00:00");

@@ -1,4 +1,4 @@
-import { escapeHTML, fmtDate, fmtTimeRange, fmtMoney, fmtPaymentType, fmtEventCountdown, eventStartDate, statusPill, stars, avatarHTML } from "./ui.js";
+import { escapeHTML, fmtDate, fmtTimeRange, fmtPay, fmtPayType, payLine, fmtEventCountdown, eventStartDate, statusPill, stars, avatarHTML } from "./ui.js";
 import { icon } from "./icons.js";
 
 export const ACTIVE_BOOKING_STATUSES = ["booked", "on_the_way", "checked_in", "active"];
@@ -80,7 +80,7 @@ export function jobCardHTML(ev, { showActions = true } = {}) {
     ${ev._distanceLabel ? `<div class="job-card-distance">${ev._distanceLabel}${ev._reachable ? ` · <strong>within an hour</strong>` : ""}</div>` : ""}
     ${isUrgent ? `<div class="job-card-countdown" data-deadline="${Number(ev.urgentDeadlineMs) || ""}" data-status="${escapeHTML(ev.status)}"></div>` : ""}
     <div class="job-card-footer">
-      <span class="job-card-payment">${fmtMoney(ev.paymentAmount)} <small>${fmtPaymentType(ev.paymentType)}</small></span>
+      <span class="job-card-payment">${fmtPay(ev)} <small>${fmtPayType(ev)}</small></span>
       <span class="job-card-positions">${remaining <= 0 ? "No spots left" : `${remaining} of ${ev.positionsRequired} ${ev.positionsRequired === 1 ? "spot" : "spots"} left`}</span>
     </div>
     ${showActions ? `
@@ -99,7 +99,7 @@ export function jobCardHTML(ev, { showActions = true } = {}) {
 /** Full event details for the promoter-facing modal and booking page. */
 export function eventDetailsHTML(ev) {
   const rows = [
-    ["Pay", `${fmtMoney(ev.paymentAmount)} ${fmtPaymentType(ev.paymentType)}`],
+    ["Pay", payLine(ev)],
     ["Spots", ev.positionsRequired ? `${ev.positionsFilled || 0} of ${ev.positionsRequired} filled` : ""],
     ["Category", ev.category],
     ["Gender", ev.genderReq],
@@ -115,7 +115,7 @@ export function eventDetailsHTML(ev) {
     ${eventMetaHTML(ev)}
     ${ev.description ? `<p class="mt-16" style="white-space:pre-line">${escapeHTML(ev.description)}</p>` : ""}
     <dl class="detail-list mt-16">
-      ${rows.map(([label, value]) => `<dt>${label}</dt><dd>${label === "Pay" || label === "Spots" ? value : escapeHTML(value)}</dd>`).join("")}
+      ${rows.map(([label, value]) => `<dt>${label}</dt><dd>${label === "Spots" ? value : escapeHTML(value)}</dd>`).join("")}
     </dl>
     ${ev.specialInstructions ? `<p class="field-label mt-16">Instructions</p><p class="text-dim" style="white-space:pre-line">${escapeHTML(ev.specialInstructions)}</p>` : ""}`;
 }
@@ -144,7 +144,7 @@ export function bookingRowHTML(b) {
       </div>
       <div class="list-row-side">
         ${b._needsRating ? `<span class="badge badge-accent">Rate company</span>` : statusPill(b._ended ? "ended" : b.status)}
-        <span>${fmtMoney(b.paymentAmount)}</span>
+        <span>${fmtPay(b)}</span>
       </div>
     </a>`;
 }

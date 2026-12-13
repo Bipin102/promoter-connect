@@ -67,6 +67,7 @@ export async function bookPosition(eventId, promoter) {
       endTime: event.endTime,
       location: event.location,
       paymentAmount: event.paymentAmount,
+      payNote: event.payNote || "",
       status: "booked",
       paymentStatus: "pending",
       bookingCode,
@@ -172,7 +173,7 @@ export async function respondToApplication(applicationId, decision, promoter) {
         eventId, companyId: event.companyId, promoterId: application.promoterId,
         promoterName: application.promoterName, eventName: event.eventName,
         brand: event.brand, date: event.date, startTime: event.startTime, endTime: event.endTime,
-        location: event.location, paymentAmount: event.paymentAmount,
+        location: event.location, paymentAmount: event.paymentAmount, payNote: event.payNote || "",
         status: "booked", paymentStatus: "pending",
         bookingCode: generateBookingCode(), bookedAt: serverTimestamp(),
       });

@@ -71,7 +71,7 @@
         <div class="field"><label for="endTime">End time</label><input type="time" id="endTime" required /></div>
       </div>
       <div class="field-row">
-        <div class="field"><label for="paymentAmount">Pay (₹)</label><input type="number" id="paymentAmount" min="0" step="50" inputmode="numeric" required /></div>
+        <div class="field"><label for="paymentAmount">Pay (₹)</label><input type="text" id="paymentAmount" maxlength="40" placeholder="e.g. 800, 500-800 or N/A" required aria-describedby="pay-hint" /><p class="field-hint" id="pay-hint">A number, or write it your way: N/A, 500-800, 600 + travel. <button type="button" class="link-btn" id="pay-na">Set to N/A</button></p></div>
         <div class="field"><label for="paymentType">Paid</label>
           <select id="paymentType"><option value="per_event">Per event</option><option value="per_day">Per day</option><option value="per_hour">Per hour</option></select>
         </div>
@@ -109,7 +109,7 @@
   import { postEvent, getEvent, updateEvent, canEditEvent } from "/js/events.js";
   import { getCompany } from "/js/db.js";
   import { missingForCompany, listMissing } from "/js/contacts.js";
-  import { toast } from "/js/ui.js";
+  import { toast, parsePay } from "/js/ui.js";
   import { getCurrentLocation } from "/js/geo.js";
 
   mountLayout({ role: "company" });
@@ -165,10 +165,11 @@
     $("page-title").textContent = "Edit event";
     $("page-sub").textContent = "Booked promoters and anyone who has applied are told if the date, time, venue or pay changes.";
     $("hiring-card").classList.add("hidden");
-    for (const key of ["eventName", "brand", "category", "location", "date", "startTime", "endTime", "positionsRequired", "paymentAmount", "paymentType",
+    for (const key of ["eventName", "brand", "category", "location", "date", "startTime", "endTime", "positionsRequired", "paymentType",
       "genderReq", "ageReq", "experienceReq", "dressCode", "description", "specialInstructions", "contactPerson"]) {
       if (editing[key] !== undefined && editing[key] !== null) $(key).value = editing[key];
     }
+    $("paymentAmount").value = editing.payNote || editing.paymentAmount || "";
     $("skillsReq").value = (editing.skillsReq || []).join(", ");
     if (editing.date && editing.date < $("date").min) $("date").min = editing.date;
     const filled = editing.positionsFilled || 0;
@@ -184,13 +185,15 @@
     submitBtn.textContent = "Save changes";
   }
 
+  $("pay-na").addEventListener("click", () => { $("paymentAmount").value = "N/A"; $("paymentAmount").focus(); });
+
   function validate(data) {
     if (!data.eventName) return "Give the event a name.";
     if (!data.location) return "Add the venue.";
     if (!data.date) return "Pick a date.";
     if (!data.startTime || !data.endTime) return "Add a start and end time.";
     if (!(Number(data.positionsRequired) >= 1)) return "You need at least one promoter.";
-    if (data.paymentAmount === "" || Number(data.paymentAmount) < 0) return "Add how much you're paying.";
+    if (!data.payInput) return "Add the pay, or write N/A if there isn't any.";
     if (data.startTime && data.endTime && data.startTime === data.endTime) return "The start and end time can't be the same.";
     if (editing && Number(data.positionsRequired) < (editing.positionsFilled || 0)) return `${editing.positionsFilled} promoters are already confirmed, so you need at least ${editing.positionsFilled}.`;
     return null;
@@ -217,7 +220,8 @@
       skillsReq: val("skillsReq").split(",").map((s) => s.trim()).filter(Boolean),
       dressCode: val("dressCode"),
       description: val("description"),
-      paymentAmount: val("paymentAmount"),
+      payInput: val("paymentAmount"),
+      ...parsePay(val("paymentAmount")),
       paymentType: val("paymentType"),
       specialInstructions: val("specialInstructions"),
       contactPerson: val("contactPerson"),

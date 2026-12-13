@@ -4,6 +4,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { pushNotification } from "./notifications.js";
 import { hasEnded } from "./render.js";
+import { payText } from "./ui.js";
 
 export const URGENT_WINDOW_MS = 60 * 60 * 1000;
 
@@ -28,6 +29,7 @@ export async function postEvent(companyId, data) {
     dressCode: data.dressCode || "",
     description: data.description || "",
     paymentAmount: Number(data.paymentAmount) || 0,
+    payNote: data.payNote || "",
     paymentType: data.paymentType || "per_event",
     specialInstructions: data.specialInstructions || "",
     contactPerson: data.contactPerson || "",
@@ -54,7 +56,7 @@ export async function postEvent(companyId, data) {
 async function notifyPromotersOfNewEvent(event) {
   const promoters = await getDocs(collection(db, "promoters"));
   const ids = promoters.docs.map((d) => d.id).filter((id) => !id.startsWith("demo_"));
-  const pay = `₹${Number(event.paymentAmount || 0).toLocaleString("en-IN")}`;
+  const pay = payText(event);
   const date = new Date(`${event.date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const note = {
     type: "new_event",
@@ -79,11 +81,11 @@ export async function getEvent(eventId) {
 /** Fields a company can change after posting. Hiring type stays as posted. */
 const EDITABLE = ["eventName", "brand", "category", "date", "startTime", "endTime", "location", "locationGeo",
   "positionsRequired", "genderReq", "ageReq", "experienceReq", "skillsReq", "dressCode", "description",
-  "paymentAmount", "paymentType", "specialInstructions", "contactPerson"];
+  "paymentAmount", "payNote", "paymentType", "specialInstructions", "contactPerson"];
 /** What a booking copies from its event, so a promoter's booking shows the new details. */
-const BOOKING_COPY = ["eventName", "brand", "date", "startTime", "endTime", "location", "paymentAmount"];
+const BOOKING_COPY = ["eventName", "brand", "date", "startTime", "endTime", "location", "paymentAmount", "payNote"];
 /** Changes promoters should hear about. */
-const NOTEWORTHY = { date: "date", startTime: "time", endTime: "time", location: "venue", paymentAmount: "pay", paymentType: "pay", eventName: "name" };
+const NOTEWORTHY = { date: "date", startTime: "time", endTime: "time", location: "venue", paymentAmount: "pay", payNote: "pay", paymentType: "pay", eventName: "name" };
 
 export function canEditEvent(event) {
   return ["open", "fulfilled", "window_ended"].includes(event.status) && !hasEnded(event);
@@ -102,7 +104,9 @@ export async function updateEvent(event, data) {
     if (value === undefined) continue;
     if (key === "positionsRequired") value = Number(value) || 1;
     if (key === "paymentAmount") value = Number(value) || 0;
-    if (JSON.stringify(value ?? null) !== JSON.stringify(event[key] ?? null)) changes[key] = value;
+    // Older posts have no payNote at all; treat that the same as an empty one.
+    const before = key === "payNote" ? event[key] || "" : event[key] ?? null;
+    if (JSON.stringify(value ?? null) !== JSON.stringify(before)) changes[key] = value;
   }
   if (!Object.keys(changes).length) return { changed: false, notified: 0 };
 
@@ -129,7 +133,7 @@ export async function updateEvent(event, data) {
   if (!what.length) return { changed: true, notified: 0 };
   const list = what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what.at(-1)}` : what[0];
   const date = new Date(`${after.date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const summary = `${after.location} · ${date} · ₹${Number(after.paymentAmount || 0).toLocaleString("en-IN")}`;
+  const summary = `${after.location} · ${date} · ${payText(after)}`;
   const waiting = appSnap.docs.filter((d) => d.data().status === "pending").map((d) => [d.data().promoterId, `/promoter/jobs?event=${event.id}`]);
   const booked = active.map((d) => [d.data().promoterId, "/promoter/bookings"]);
   const people = new Map([...waiting, ...booked]);

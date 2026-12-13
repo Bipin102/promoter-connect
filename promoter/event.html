@@ -32,7 +32,7 @@
   import { submitCheckIn, listCheckInsForBooking } from "/js/checkin.js";
   import { hasRated, submitRating, categoriesFor } from "/js/ratings.js";
   import { eventDetailsHTML, hasEnded } from "/js/render.js";
-  import { toast, confirmDialog, escapeHTML, safeUrl, statusPill, fmtEventCountdown, eventStartDate, fmtTimestamp, fmtMoney } from "/js/ui.js";
+  import { toast, confirmDialog, escapeHTML, safeUrl, statusPill, fmtEventCountdown, eventStartDate, fmtTimestamp, fmtPay } from "/js/ui.js";
   import { icon } from "/js/icons.js";
   import { mountRatingForm } from "/js/rating-form.js";
   import { getCompany } from "/js/db.js";
@@ -75,7 +75,7 @@
         ${eventDetailsHTML({ ...(event || booking), _company: company })}
         <dl class="detail-list mt-16">
           <dt>Booking code</dt><dd><code>${escapeHTML(booking.bookingCode)}</code></dd>
-          <dt>Payment</dt><dd>${fmtMoney(booking.paymentAmount)} · ${statusPill(booking.paymentStatus)}</dd>
+          <dt>Payment</dt><dd>${fmtPay(booking)} · ${statusPill(booking.paymentStatus)}</dd>
         </dl>
         <p class="mt-16 text-sm">
           ${company?.phone ? `Call ${escapeHTML(company.companyName || "the company")}: ${phoneLinkHTML(company.phone)} · ` : ""}

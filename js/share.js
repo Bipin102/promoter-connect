@@ -1,4 +1,4 @@
-import { escapeHTML, fmtDate, fmtTimeRange, fmtMoney, fmtPaymentType, openModal, toast } from "./ui.js";
+import { escapeHTML, fmtDate, fmtTimeRange, payLine, openModal, toast } from "./ui.js";
 import { icon } from "./icons.js";
 
 /** A link that opens this gig straight away on the public Find gigs page. */
@@ -8,7 +8,7 @@ export function eventShareLink(event) {
 
 function shareText(event) {
   const when = [fmtDate(event.date), fmtTimeRange(event.startTime, event.endTime)].filter(Boolean).join(", ");
-  const pay = `${fmtMoney(event.paymentAmount)} ${fmtPaymentType(event.paymentType)}`.trim();
+  const pay = payLine(event);
   const spots = Math.max(0, (event.positionsRequired || 0) - (event.positionsFilled || 0));
   return [
     `${event.hiringType === "urgent" ? "Urgent: " : ""}${event.eventName}${event.brand ? ` (${event.brand})` : ""}`,

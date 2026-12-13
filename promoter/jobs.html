@@ -70,7 +70,7 @@
   import { listOpenEvents, reconcileUrgentWindow, getEvent } from "/js/events.js";
   import { bookPosition, applyToEvent, promoterApplicationStatuses, BOOKING_ERRORS } from "/js/booking.js";
   import { jobCardHTML, eventDetailsHTML, tickCountdowns, hasEnded } from "/js/render.js";
-  import { toast, openModal, confirmDialog, escapeHTML, skeletonCards, fmtDate, fmtTimeRange, fmtMoney } from "/js/ui.js";
+  import { toast, openModal, confirmDialog, escapeHTML, skeletonCards, fmtDate, fmtTimeRange, fmtPay } from "/js/ui.js";
   import { missingForPromoter, listMissing } from "/js/contacts.js";
   import { distanceLabel, isReachableWithinHour } from "/js/geo.js";
   import { shareEvent } from "/js/share.js";
@@ -217,7 +217,7 @@
         <dt>Event</dt><dd>${escapeHTML(event.eventName)}</dd>
         <dt>When</dt><dd>${fmtDate(event.date)}, ${fmtTimeRange(event.startTime, event.endTime)}</dd>
         <dt>Where</dt><dd>${escapeHTML(event.location)}</dd>
-        <dt>Pay</dt><dd>${fmtMoney(event.paymentAmount)}</dd>
+        <dt>Pay</dt><dd>${fmtPay(event)}</dd>
         <dt>Booking code</dt><dd><code>${escapeHTML(result.bookingCode)}</code></dd>
       </dl>
       <div class="pc-modal-actions">
