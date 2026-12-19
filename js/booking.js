@@ -160,6 +160,8 @@ export async function respondToApplication(applicationId, decision, promoter) {
       const current = await tx.get(appRef);
       if (current.data().status !== "pending") throw new Error("ALREADY_DECIDED");
       const event = eventSnap.data();
+      // Accepting someone sets the status, which would reopen a closed event.
+      if (["completed", "cancelled"].includes(event.status)) throw new Error("CLOSED");
       if ((event.positionsFilled || 0) >= event.positionsRequired) throw new Error("FULL");
       const newFilled = (event.positionsFilled || 0) + 1;
       const isNowFull = newFilled >= event.positionsRequired;

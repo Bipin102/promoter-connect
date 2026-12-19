@@ -197,7 +197,7 @@
           <a href="/shared/promoter-profile?id=${encodeURIComponent(a.promoterId)}" class="btn btn-ghost btn-sm">Profile</a>
           ${a.status === "pending" ? `
             <button class="btn btn-secondary btn-sm" data-reject="${escapeHTML(a.id)}">Decline</button>
-            <button class="btn btn-primary btn-sm" data-accept="${escapeHTML(a.id)}">Accept</button>` : statusPill(a.status)}
+            ${["completed", "cancelled"].includes(event.status) ? "" : `<button class="btn btn-primary btn-sm" data-accept="${escapeHTML(a.id)}">Accept</button>`}` : statusPill(a.status)}
         </div>
       </div>`;
   }
@@ -265,7 +265,7 @@
     btn.disabled = true; btn.textContent = busyLabel;
     try { await fn(); }
     catch (err) {
-      const messages = { FULL: "All spots are already filled.", ALREADY_DECIDED: "You've already responded to that application." };
+      const messages = { CLOSED: "This event is already closed, so no one else can be accepted.", FULL: "All spots are already filled.", ALREADY_DECIDED: "You've already responded to that application." };
       toast(messages[err.message] || "That didn't work. Please try again.", "error");
       btn.disabled = false; btn.textContent = label;
     }
