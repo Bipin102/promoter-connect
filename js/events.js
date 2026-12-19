@@ -177,6 +177,15 @@ export async function listOpenEvents(filters = {}) {
   return list.filter((e) => !hasEnded(e));
 }
 
+/** Finished events from every company, most recent first. */
+export async function listCompletedEvents() {
+  // Sorted client-side to avoid needing a composite index.
+  const snap = await getDocs(query(collection(db, "events"), where("status", "==", "completed")));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((e) => !e.isDemo)
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+}
+
 export async function listCompanyEvents(companyId) {
   // Sorted client-side to avoid needing a composite index.
   const snap = await getDocs(query(collection(db, "events"), where("companyId", "==", companyId)));
